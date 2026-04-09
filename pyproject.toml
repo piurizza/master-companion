@@ -1,0 +1,35 @@
+[project]
+name = "master-companion"
+version = "0.1.0"
+description = "Local LLM companion for tabletop RPG game masters"
+requires-python = ">=3.12"
+dependencies = [
+    "llama-cpp-python>=0.3",
+    "streamlit>=1.40",
+    "transformers>=4.45",
+    "peft>=0.13",
+    "bitsandbytes>=0.44",
+    "datasets>=3.0",
+    "pypdf2>=3.0",
+    "ngrok>=1.4",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "pytest>=8.0",
+]
+
+[tool.ruff]
+line-length = 99
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+explicit_package_bases = true
