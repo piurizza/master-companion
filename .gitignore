@@ -9,10 +9,13 @@ build/
 # Environment
 .env
 
+# Game configs are personal (manual paths, prompts); only the example is shared
+config/*.yaml
+
 # Models and data (large files)
 models/*.gguf
 models/*.bin
-data/*.pdf
+data/
 
 # IDE
 .vscode/

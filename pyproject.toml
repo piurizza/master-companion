@@ -6,21 +6,36 @@ requires-python = ">=3.12"
 dependencies = [
     "llama-cpp-python>=0.3",
     "streamlit>=1.40",
-    "transformers>=4.45",
-    "peft>=0.13",
-    "bitsandbytes>=0.44",
-    "datasets>=3.0",
     "pypdf2>=3.0",
     "ngrok>=1.4",
     "pyyaml>=6.0",
+    "sentence-transformers>=3.0",
+    "faiss-cpu>=1.8",
 ]
 
 [project.optional-dependencies]
+# CUDA 12 runtime for a cu12 llama-cpp-python wheel; `make run` adds these to LD_LIBRARY_PATH
+gpu = [
+    "nvidia-cuda-runtime-cu12>=12.4",
+    "nvidia-cublas-cu12>=12.4",
+    "nvidia-cuda-nvrtc-cu12>=12.4",
+]
 dev = [
     "ruff>=0.8",
     "mypy>=1.13",
     "pytest>=8.0",
+    "types-PyYAML>=6.0",
 ]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 99
@@ -33,3 +48,7 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM"]
 python_version = "3.12"
 strict = true
 explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["faiss", "sentence_transformers", "PyPDF2", "llama_cpp"]
+ignore_missing_imports = true

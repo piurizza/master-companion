@@ -2,8 +2,24 @@
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import yaml
+
+DEFAULT_RAG_INSTRUCTIONS = """\
+Manual excerpts. STRICT RULES:
+- Use ONLY the information contained in these excerpts.
+- If the excerpts do not contain enough information, reply EXACTLY: \
+"I can't find anything about this in the manual." Add nothing else.
+- Do NOT fill gaps with general knowledge of fantasy or other tabletop RPG systems.
+- Do NOT invent classes, abilities, spells, NPCs or mechanics that do not appear \
+literally in the excerpts.
+- If the user mentions concepts foreign to the manual (for example races or classes \
+from other games), point out that they are not part of {game}.
+
+Excerpts:
+
+{context}"""
 
 
 @dataclass
@@ -19,12 +35,36 @@ class GameConfig:
     max_tokens: int = 1024
     n_ctx: int = 4096
     n_gpu_layers: int = -1  # -1 = all layers on GPU
+    n_batch: int = 512
+    n_threads: int | None = None  # None = llama.cpp picks
+    flash_attn: bool = True
+
+    # Retrieval
+    rag_enabled: bool = False
+    rag_index_path: str = ""
+    embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+    rag_top_k: int = 5
+    rag_chunk_size: int = 600
+    rag_chunk_overlap: int = 100
+    synthetic_rosters: list[dict[str, Any]] = field(default_factory=list)
+
+    # Prompting: rag_instructions takes {game} and {context}; labels tag each excerpt
+    rag_instructions: str = DEFAULT_RAG_INSTRUCTIONS
+    page_ref_pattern: str = r"\b(?:page|pg\.?|p\.)\s*(\d{1,3})\b"
+    page_label: str = "page"
+    roster_label: str = "list"
+
+    # PDF cleanup: strip_patterns are multiline regexes removed from every page
+    skip_pages_before: int = 0
+    tail_markers: list[str] = field(default_factory=list)
+    strip_patterns: list[str] = field(default_factory=list)
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> "GameConfig":
         """Load game configuration from a YAML file."""
         with open(path) as f:
-            data = yaml.safe_load(f)
+            data: dict[str, Any] = yaml.safe_load(f)
+        data.pop("fine_tune", None)  # legacy, ignored
         return cls(**data)
 
     @classmethod
@@ -33,27 +73,4 @@ class GameConfig:
         config_path = Path(config_dir)
         if not config_path.exists():
             return []
-        return [p.stem for p in config_path.glob("*.yaml")]
-
-
-@dataclass
-class AppConfig:
-    """Top-level application configuration."""
-
-    config_dir: str = "config"
-    default_game: str = "fabula_ultima"
-    host: str = "0.0.0.0"
-    port: int = 8501
-    auth_password: str = ""
-    ngrok_authtoken: str = ""
-    share_port: int = 8501
-
-    _game_configs: dict[str, GameConfig] = field(default_factory=dict, repr=False)
-
-    def get_game_config(self, game: str | None = None) -> GameConfig:
-        """Load and cache a game config by name."""
-        game = game or self.default_game
-        if game not in self._game_configs:
-            path = Path(self.config_dir) / f"{game}.yaml"
-            self._game_configs[game] = GameConfig.from_yaml(path)
-        return self._game_configs[game]
+        return sorted(p.stem for p in config_path.glob("*.yaml"))

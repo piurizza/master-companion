@@ -20,14 +20,22 @@ async def main() -> None:
     token = os.environ.get("NGROK_AUTHTOKEN")
     if not token:
         logger.error("NGROK_AUTHTOKEN not found in environment.")
-        logger.error("  1. Get your token at https://dashboard.ngrok.com/get-started/your-authtoken")
+        logger.error(
+            "  1. Get your token at https://dashboard.ngrok.com/get-started/your-authtoken"
+        )
         logger.error("  2. Add it to your .env file: NGROK_AUTHTOKEN=<your-token>")
+        sys.exit(1)
+
+    if not os.environ.get("AUTH_PASSWORD"):
+        logger.error("AUTH_PASSWORD not set: refusing to expose the app publicly without it.")
+        logger.error("  Add it to your .env file: AUTH_PASSWORD=<password>")
         sys.exit(1)
 
     target = os.environ.get("SHARE_TARGET", "8501")
 
     try:
-        listener = await ngrok.forward(target, authtoken=token)
+        # Stub types forward() as sync; inside a running event loop it returns an awaitable
+        listener = await ngrok.forward(target, authtoken=token)  # type: ignore[misc]
 
         logger.info(f"Public URL: {listener.url()}")
         logger.info(f"  Forwarding to: localhost:{target}")
